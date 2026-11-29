@@ -31,7 +31,7 @@ def fac(n: int) -> int:
     return result
 
 
-def half_integer_pow(x: FloatLike, n: int) -> Float[Array, " 1"]:
+def half_integer_pow(x: FloatLike, n: int) -> FloatLike:
     """Compute x raised to the power of n/2.
 
     Args:
