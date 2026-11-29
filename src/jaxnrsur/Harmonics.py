@@ -50,7 +50,7 @@ def half_integer_pow(x: FloatLike, n: int) -> FloatLike:
 def Cslm(s: int, l_mode: int, m_mode: int) -> Float[Array, " 1"]:
     """Compute the recursion coefficient for spin-weighted spherical harmonics.
 
-    This coefficient comes from Eq.8 of Prezeau & Reinecke.
+    This coefficient (Cslm) comes from Eq.8 of Prezeau & Reinecke.
 
     Essentially, it is the inverse of the coefficient preceeding the d^(l-1)_mm' and d^(l+1)_mm' terms
     in the recursion relation for the Wigner's small d matrices.
@@ -59,7 +59,16 @@ def Cslm(s: int, l_mode: int, m_mode: int) -> Float[Array, " 1"]:
         l^2 (4l^2 - 1) = l^2 (2l - 1)(2l + 1)
     this accounts for the √(2l + 1) factor in the relation of the sλlm and d^l_ms:
         sλlm = √[(2l + 1)/(4π)] d^l_-ms
-    (see for example, Eq.(36) in the paper.)
+    (see for example, Eq.36 in the paper.)
+
+    Ultimately, if we rewrite Eq. 8 as:
+        (...) d^l = [ B(l) d^(l-1) + B(l+1) d^(l+1) ] / (2l + 1)
+    then in terms of the sλlm, we have:
+        (...) sλlm = { B(l) / √[(2l - 1)(2l + 1)] sλ(l-1)m
+                        + B(l+1) / √[(2l + 1)(2l + 3)] sλ(l+1)m }
+    hence, we define
+        1 / Cslm = B(l) / √[(2l - 1)(2l + 1)]
+                 = √[(l^2 - m^2)(l^2 - s^2) / (l^2 (4l^2 - 1))]
 
     Args:
         s (int): Spin weight.
@@ -96,6 +105,12 @@ def s_lambda_lm(
     the Wigner's small d matrices.
 
     Then the desired sλlm is obtained by recusing from sλmm up to the desired l-mode.
+
+    See also:
+        * Eq.(8) in Prezeau & Reinecke, "Algorithm for the evaluation of Reduced Wigner Matrices", 2010
+          https://arxiv.org/abs/1002.1050
+        * Eq.(11) in Reinecke & Seljebotn, "Libsharp -- spherical harmonic transforms revisited", 2013
+          https://arxiv.org/abs/1303.4945
 
     Args:
         s_mode (int): Spin weight.
