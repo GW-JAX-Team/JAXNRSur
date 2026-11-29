@@ -31,6 +31,22 @@ def fac(n: int) -> int:
     return result
 
 
+def half_integer_pow(x: FloatLike, n: int) -> Float[Array, " 1"]:
+    """Compute x raised to the power of n/2.
+
+    Args:
+        x (float): The base value.
+        n (int): The exponent, which is halved.
+
+    Returns:
+        Float[Array, " 1"]: The result of x^(n/2).
+    """
+    if n % 2 == 0:
+        return integer_pow(x, n // 2)
+
+    return integer_pow(jnp.sqrt(x), n)
+
+
 def Cslm(s: int, l_mode: int, m_mode: int) -> Float[Array, " 1"]:
     """Compute the recursion coefficient for spin-weighted spherical harmonics.
 
@@ -98,9 +114,9 @@ def s_lambda_lm(
     # TODO: Check if the following actually offer any performance improvement,
     # for cases when m = s or m = -s
     if m_mode != s_mode:
-        Pm = Pm * jnp.sqrt(integer_pow(1.0 + theta, (m_mode - s_mode)))
+        Pm = Pm * half_integer_pow(1.0 + theta, (m_mode - s_mode))
     if m_mode != -s_mode:
-        Pm = Pm * jnp.sqrt(integer_pow(1.0 - theta, (m_mode + s_mode)))
+        Pm = Pm * half_integer_pow(1.0 - theta, (m_mode + s_mode))
     if l_mode == m_mode:
         return Pm
     Pm1 = (theta + s_mode / (m_mode + 1)) * Cslm(s_mode, m_mode + 1, m_mode) * Pm
