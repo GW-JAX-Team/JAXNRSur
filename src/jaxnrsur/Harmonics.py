@@ -126,12 +126,14 @@ def s_lambda_lm(
         fac(2 * m_mode + 1)
         / (4.0 * jnp.pi * fac(m_mode + s_mode) * fac(m_mode - s_mode))
     )
-    # TODO: Check if the following actually offer any performance improvement,
-    # for cases when m = s or m = -s
-    if m_mode != s_mode:
-        Pm = Pm * half_integer_pow(1.0 + theta, (m_mode - s_mode))
-    if m_mode != -s_mode:
-        Pm = Pm * half_integer_pow(1.0 - theta, (m_mode + s_mode))
+    # The following improves numerical stability at large m
+    # Naively computing (1 ± x)^m would result in two very large and small numbers.
+    k: int = m_mode - abs(s_mode)
+    base = 1 - theta if s_mode >= 0 else 1 + theta
+    if k > 0:
+        Pm = Pm * half_integer_pow(1 - theta * theta, k)
+    Pm *= integer_pow(base, abs(s_mode))
+
     if l_mode == m_mode:
         return Pm
     Pm1 = (theta + s_mode / (m_mode + 1)) * Cslm(s_mode, m_mode + 1, m_mode) * Pm
