@@ -219,7 +219,7 @@ class SpinWeightedSphericalHarmonics(eqx.Module):
             phi (float): Azimuthal angle (in radians).
 
         Returns:
-            Float[Array, " 1"]: The value of the spin-weighted spherical harmonic at (theta, phi).
+            Complex[Array, " 1"]: The value of the spin-weighted spherical harmonic at (theta, phi).
         """
         result = s_lambda_lm(self.s_mode, self.l_mode, self.m_mode, jnp.cos(theta))
         return self.sign * result * jnp.exp(1j * self.mm_mode * phi)
