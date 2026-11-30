@@ -67,7 +67,7 @@ jobs:
           path: surrogate-data
           key: ${{ steps.cache.outputs.cache-primary-key }}
       - name: Upload surrogate data artifact
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: surrogate-data
           path: surrogate-data/*.h5
@@ -91,7 +91,7 @@ jobs:
       - name: Install dependencies
         run: uv sync --group test ${{ matrix.python-version == '3.13' && '--group cross-validation' || '' }}
       - name: Fetch surrogate data
-        uses: actions/download-artifact@v6
+        uses: actions/download-artifact@v8
         with:
           name: surrogate-data
           path: surrogate-data
