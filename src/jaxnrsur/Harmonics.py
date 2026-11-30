@@ -155,14 +155,14 @@ class SpinWeightedSphericalHarmonics(eqx.Module):
     """Class for evaluating spin-weighted spherical harmonics.
 
     Attributes:
-        Pm_coeff (float): Coefficient for normalization and phase.
+        sign (int): Sign of the output sYlm.
         s_mode (int): Spin weight.
         l_mode (int): Spherical harmonic degree.
         m_mode (int): Spherical harmonic order (absolute value).
         mm_mode (int): Original m value (can be negative).
     """
 
-    Pm_coeff: float
+    sign: int
     s_mode: int
     l_mode: int
     m_mode: int
@@ -176,7 +176,6 @@ class SpinWeightedSphericalHarmonics(eqx.Module):
             l_mode (int): Spherical harmonic degree.
             m_mode (int): Spherical harmonic order.
         """
-        Pm = 1.0
 
         ell = l_mode
         m = m_mode
@@ -187,19 +186,20 @@ class SpinWeightedSphericalHarmonics(eqx.Module):
         if abs(m) > ell or ell < abs(s):
             raise ValueError("l must be greater than or equal to |s| and |m|")
 
+        sign = +1
         if abs(m_mode) < abs(s_mode):
             s = m_mode
             m = s_mode
             if (m + s) % 2:
-                Pm = -Pm
+                sign = -sign
 
         if m < 0:
             s = -s
             m = -m
             if (m + s) % 2:
-                Pm = -Pm
+                sign = -sign
 
-        self.Pm_coeff = Pm
+        self.sign = sign
         self.s_mode = s
         self.l_mode = ell
         self.m_mode = m
@@ -222,4 +222,4 @@ class SpinWeightedSphericalHarmonics(eqx.Module):
             Float[Array, " 1"]: The value of the spin-weighted spherical harmonic at (theta, phi).
         """
         result = s_lambda_lm(self.s_mode, self.l_mode, self.m_mode, jnp.cos(theta))
-        return self.Pm_coeff * result * jnp.exp(1j * self.mm_mode * phi)
+        return self.sign * result * jnp.exp(1j * self.mm_mode * phi)
