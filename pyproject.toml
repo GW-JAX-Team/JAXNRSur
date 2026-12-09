@@ -84,6 +84,7 @@ pythonpath = ["."]
 norecursedirs = ["tests/cross_validation"]
 markers = [
     "cross_validation: compares JAXNRSur waveform output against gwsurrogate (run explicitly via `pytest tests/cross_validation`)",
+    "slow: heavy paths; skipped by -m 'not slow'",
 ]
 
 [tool.ruff.lint]
