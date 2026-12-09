@@ -131,6 +131,14 @@ def test_get_waveform_fd_matches_rfft_even_samples():
     _assert_waveform_fd_matches_rfft(64)
 
 
+@pytest.mark.xfail(
+    strict=True,
+    reason="get_waveform_fd pairs the wrong negative-frequency bins when the sample count is odd",
+)
+def test_get_waveform_fd_matches_rfft_odd_samples():
+    _assert_waveform_fd_matches_rfft(63)
+
+
 def test_wrapper_without_frequency_settings(caplog):
     with caplog.at_level(logging.WARNING, logger="jaxnrsur"):
         wrapper = JAXNRSur(model=_DummyWaveformModel())
