@@ -71,10 +71,6 @@ def test_face_on_only_m2_modes_contribute(theta, compiled_model):
     assert jnp.max(jnp.abs(hc_sub - hc)) < 1e-12 * scale
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="mode_no22 drops index 0, not the (2,2) index, so (2,2) must come first",
-)
 def test_modelist_order_does_not_matter():
     params = aligned(NAME, 3.0, 0.5, -0.4)
     hp, _ = _jit(NRHybSur3dq8Model(modelist=[(2, 2), (2, 1)]))(TIME, params, 1.0)
@@ -84,9 +80,6 @@ def test_modelist_order_does_not_matter():
     assert jnp.allclose(hp_swapped, hp, rtol=0.0, atol=1e-12)
 
 
-@pytest.mark.xfail(
-    strict=True, reason="a modelist of (2,2) alone leaves no other mode to stack"
-)
 def test_modelist_with_only_22():
     """At theta = 0 the (2,1) mode does not contribute."""
     params = aligned(NAME, 3.0, 0.5, -0.4)

@@ -247,12 +247,14 @@ class NRHybSur3dq8Model(WaveformModel[NRHybSur3dq8DataLoader]):
                 else:
                     negative_mode_prefactor.append(0)
 
-        self.mode_no22 = [
-            self.data.modes[i] for i in range(len(self.data.modes)) if i != 0
-        ]
         self.mode_22_index = int(
             jnp.where((jnp.array(modelist) == jnp.array([[2, 2]])).all(axis=1))[0][0]
         )
+        self.mode_no22 = [
+            self.data.modes[i]
+            for i in range(len(self.data.modes))
+            if i != self.mode_22_index
+        ]
         self.m_mode = jnp.array(
             [modelist[i][1] for i in range(len(modelist)) if i != self.mode_22_index]
         )
@@ -419,12 +421,6 @@ class NRHybSur3dq8Model(WaveformModel[NRHybSur3dq8DataLoader]):
         mapped_params = _map_params(
             params
         )  # [log(q), chiHat, chi_a] for EIM evaluation
-        coeff = jnp.stack(
-            jnp.array(self.get_multi_real_imag(self.mode_no22, mapped_params))
-        )
-        modes = eqx.filter_vmap(self.get_mode, in_axes=(0, 0, None))(
-            coeff[:, 0], coeff[:, 1], time
-        )
 
         waveform = jnp.zeros_like(time, dtype=jnp.complex128)
 
@@ -447,16 +443,24 @@ class NRHybSur3dq8Model(WaveformModel[NRHybSur3dq8DataLoader]):
             theta, -phi
         )
 
-        for i, harmonics in enumerate(self.harmonics):
-            m = self.m_mode[i]  # JAX scalar; int() would fail under JIT
-            # rotate coorbital → inertial frame before projection
-            h_lm = modes[i] * jnp.exp(1j * m * phase_22 / 2.0)
-            waveform += h_lm * harmonics(theta, -phi)
-            waveform += (
-                self.negative_mode_prefactor[i]
-                * jnp.conj(h_lm)
-                * self.negative_harmonics[i](theta, -phi)
+        if self.mode_no22:
+            coeff = jnp.stack(
+                jnp.array(self.get_multi_real_imag(self.mode_no22, mapped_params))
             )
+            modes = eqx.filter_vmap(self.get_mode, in_axes=(0, 0, None))(
+                coeff[:, 0], coeff[:, 1], time
+            )
+
+            for i, harmonics in enumerate(self.harmonics):
+                m = self.m_mode[i]  # JAX scalar; int() would fail under JIT
+                # rotate coorbital → inertial frame before projection
+                h_lm = modes[i] * jnp.exp(1j * m * phase_22 / 2.0)
+                waveform += h_lm * harmonics(theta, -phi)
+                waveform += (
+                    self.negative_mode_prefactor[i]
+                    * jnp.conj(h_lm)
+                    * self.negative_harmonics[i](theta, -phi)
+                )
 
         # Find t_lower from the 22-mode continuous GW phase (d(phase)/dt / 2 = orb freq)
         # Re-compute phase on the full sur_time grid (needed for frequency mask).
