@@ -173,7 +173,7 @@ class JAXNRSur:
         # aligned correctly, as in np.fft.rfft
         n = len(h_fd) // 2 + 1
         h_fd_positive = h_fd[:n]
-        conj_h_fd_negative = jnp.conj(jnp.fft.ifftshift(h_fd))[:n][::-1]
+        conj_h_fd_negative = jnp.conj(jnp.fft.fftshift(h_fd))[:n][::-1]
         hp_fd = (h_fd_positive + conj_h_fd_negative) / 2
         hc_fd = 1j * (h_fd_positive - conj_h_fd_negative) / 2
 
