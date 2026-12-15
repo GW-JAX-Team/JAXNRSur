@@ -462,14 +462,14 @@ class NRHybSur3dq8Model(WaveformModel[NRHybSur3dq8DataLoader]):
                     * self.negative_harmonics[i](theta, -phi)
                 )
 
-        # Find t_lower from the 22-mode continuous GW phase (d(phase)/dt / 2 = orb freq)
+        # Find t_lower from the 22-mode continuous GW phase (-d(phase)/dt / 2 = orb freq, as phase = -φ_22)
         # Re-compute phase on the full sur_time grid (needed for frequency mask).
         mapped_p = _map_params(params)[None]
         phase_sur = -self.get_eim(
             self.data.modes[self.mode_22_index]["phase"], mapped_p
         )
         phase_sur = phase_sur + get_T3_phase(params[0], self.data.sur_time)
-        orb_freq_grid = jnp.asarray(jnp.gradient(phase_sur, self.data.sur_time)) / 2.0
+        orb_freq_grid = -jnp.asarray(jnp.gradient(phase_sur, self.data.sur_time)) / 2.0
         # As gwsurrogate: search up to the peak only; a cutoff not reached by then zeroes everything.
         peak = self.data.sur_time[jnp.argmin(jnp.abs(self.data.sur_time))]
         in_band = (orb_freq_grid >= omega_lower) & (self.data.sur_time <= peak)

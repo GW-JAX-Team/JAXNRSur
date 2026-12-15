@@ -78,20 +78,7 @@ def test_inclination_edges(name, theta, compiled_model):
     assert jnp.max(jnp.abs(hp)) > 0.01
 
 
-@pytest.mark.parametrize(
-    "name",
-    [
-        pytest.param(
-            "NRHybSur3dq8",
-            marks=pytest.mark.xfail(
-                strict=True,
-                reason="NRHybSur3dq8 orbital frequency has the wrong sign, "
-                "so any omega_lower > 0 zeroes the whole waveform",
-            ),
-        ),
-        "NRSur7dq4",
-    ],
-)
+@pytest.mark.parametrize("name", MODELS)
 def test_omega_lower_zeroes_only_the_early_inspiral(name, compiled_model):
     waveform, _ = compiled_model(name)
     params = aligned(name, 1.5, 0.3, -0.2)
