@@ -106,12 +106,9 @@ def test_omega_lower_zeroes_only_the_early_inspiral(name, compiled_model):
     assert jnp.array_equal(hp_cut[n_zero:], hp[n_zero:])
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="argmax of an all-false mask is 0, so a cutoff above the band keeps everything",
-)
 @pytest.mark.parametrize("name", MODELS)
-def test_omega_lower_above_band_zeroes_everything(name, compiled_model):
+@pytest.mark.parametrize("omega_lower", [0.25, 10.0])
+def test_omega_lower_above_band_zeroes_everything(name, omega_lower, compiled_model):
     waveform, _ = compiled_model(name)
-    hp, hc = waveform(TIME, aligned(name, 1.5, 0.3, -0.2), THETA, PHI, 10.0)
+    hp, hc = waveform(TIME, aligned(name, 1.5, 0.3, -0.2), THETA, PHI, omega_lower)
     assert jnp.all(hp == 0.0) and jnp.all(hc == 0.0)

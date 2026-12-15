@@ -117,7 +117,9 @@ class JAXNRSur:
             time: Time array in SI seconds.
             params: [mtot, dist_mpc, theta, phi, ...model_params]
             f_lower: Lower GW frequency cutoff in Hz. Signal before the orbital
-                frequency reaches pi*f_lower is zeroed. 0 = no truncation (default).
+                frequency reaches pi*f_lower is zeroed.
+                If it is not reached by the peak, the whole waveform is zero.
+                0 = no truncation (default).
         """
         mtot = params[0]
         dist_mpc = params[1]

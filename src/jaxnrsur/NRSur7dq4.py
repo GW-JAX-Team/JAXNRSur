@@ -1216,6 +1216,7 @@ class NRSur7dq4Model(WaveformModel[NRSur7dq4DataLoader]):
             init_orb_phase (float, optional): Initial orbital phase. Defaults to 0.
             omega_lower (float, optional): Lower orbital angular velocity cutoff in geometric
                 units (rad/M). Samples before the surrogate reaches this frequency are zeroed.
+                If it is not reached by the peak, all samples are zeroed.
                 Set to pi*f_lower*M_s in the caller. Defaults to 0.0 (no truncation).
 
         Returns:
@@ -1239,8 +1240,12 @@ class NRSur7dq4Model(WaveformModel[NRSur7dq4DataLoader]):
         # Find t_lower from the orbital frequency trajectory (Omega_interp[:, 4] = orb phase)
         orb_freq = jnp.asarray(jnp.gradient(Omega_interp[:, 4], self.data.sur_time))
         omega_lower = jnp.asarray(omega_lower)
-        in_band = orb_freq >= omega_lower
-        t_lower_m = self.data.sur_time[jnp.argmax(in_band)]
+        # As gwsurrogate: search up to the peak only; a cutoff not reached by then zeroes everything.
+        peak = self.data.sur_time[jnp.argmin(jnp.abs(self.data.sur_time))]
+        in_band = (orb_freq >= omega_lower) & (self.data.sur_time <= peak)
+        t_lower_m = jnp.where(
+            jnp.any(in_band), self.data.sur_time[jnp.argmax(in_band)], jnp.inf
+        )
 
         # Use t_lower when omega_lower > 0, otherwise use surrogate start
         t_start = jnp.where(omega_lower > 0, t_lower_m, self.data.sur_time[0])

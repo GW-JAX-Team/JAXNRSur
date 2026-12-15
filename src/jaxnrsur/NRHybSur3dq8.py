@@ -470,8 +470,12 @@ class NRHybSur3dq8Model(WaveformModel[NRHybSur3dq8DataLoader]):
         )
         phase_sur = phase_sur + get_T3_phase(params[0], self.data.sur_time)
         orb_freq_grid = jnp.asarray(jnp.gradient(phase_sur, self.data.sur_time)) / 2.0
-        in_band = orb_freq_grid >= jnp.asarray(omega_lower)
-        t_lower_m = self.data.sur_time[jnp.argmax(in_band)]
+        # As gwsurrogate: search up to the peak only; a cutoff not reached by then zeroes everything.
+        peak = self.data.sur_time[jnp.argmin(jnp.abs(self.data.sur_time))]
+        in_band = (orb_freq_grid >= omega_lower) & (self.data.sur_time <= peak)
+        t_lower_m = jnp.where(
+            jnp.any(in_band), self.data.sur_time[jnp.argmax(in_band)], jnp.inf
+        )
         t_start = jnp.where(omega_lower > 0, t_lower_m, self.data.sur_time[0])
 
         mask = (time >= t_start) * (time <= self.data.sur_time[-1])
