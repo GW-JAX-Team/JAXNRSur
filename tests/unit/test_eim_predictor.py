@@ -143,6 +143,12 @@ def test_eim_defaults_missing_training_std_to_one(eim_params, gpr_params, x):
     np.testing.assert_allclose(predictor(jnp.asarray(x)), expected, rtol=1e-12)
 
 
+def test_eim_does_not_modify_its_input(eim_params, gpr_params):
+    del gpr_params["_y_train_std"]
+    EIMpredictor(eim_params)
+    assert "_y_train_std" not in gpr_params
+
+
 def test_eim_undo_normalization(eim_params):
     predictor = EIMpredictor(eim_params)
     normed = np.array([-1.0, 0.5, 2.0])

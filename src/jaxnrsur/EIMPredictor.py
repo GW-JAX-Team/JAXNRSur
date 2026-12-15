@@ -145,12 +145,9 @@ class EIMpredictor(eqx.Module):
             **kwargs: Additional keyword arguments for Equinox module.
         """
         super().__init__(**kwargs)
-        GPR_param = data["DICT_GPR_params"]
+        GPR_param = {"_y_train_std": 1, **data["DICT_GPR_params"]}
         self.data_mean = data["data_mean"]
         self.data_std = data["data_std"]
-
-        if "_y_train_std" not in GPR_param:
-            GPR_param["_y_train_std"] = 1
 
         # load GPR fit
         self.GPR_obj = GaussianProcessRegressor(GPR_param)
