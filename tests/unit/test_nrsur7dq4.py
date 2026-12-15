@@ -215,10 +215,6 @@ def test_m0_mode_has_no_antisymmetric_part(model):
     assert np.max(np.abs(h_lm_plus)) > 0.0
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="normalize_Omega divides by the spin norm, so a zero spin gives NaN",
-)
 def test_normalize_omega_zero_spin_is_finite(model):
     omega = jnp.array([1.0, 0.0, 0.0, 0.0, PHI, 0.0, 0.0, 0.0, 0.0, 0.0, 0.4])
     normalized = np.asarray(model.normalize_Omega(omega, 0.0, 0.4))

@@ -711,16 +711,29 @@ class NRSur7dq4Model(WaveformModel[NRSur7dq4DataLoader]):
         Omega_normed = jnp.zeros(len(Omega))
 
         nOmega = jnp.linalg.norm(Omega[:4])
-        nA = jnp.linalg.norm(Omega[5:8])
-        nB = jnp.linalg.norm(Omega[8:])
 
         Omega_normed = Omega_normed.at[:4].set(Omega[:4] / nOmega)
-        Omega_normed = Omega_normed.at[5:8].set(Omega[5:8] * normA / nA)
-        Omega_normed = Omega_normed.at[8:].set(Omega[8:] * normB / nB)
+        Omega_normed = Omega_normed.at[5:8].set(self._rescale(Omega[5:8], normA))
+        Omega_normed = Omega_normed.at[8:].set(self._rescale(Omega[8:], normB))
 
         Omega_normed = Omega_normed.at[4].set(Omega[4])
 
         return Omega_normed
+
+    @staticmethod
+    def _norm(x: Float[Array, "... 3"]) -> Float[Array, "..."]:
+        """Euclidean norm over the last axis, with a finite gradient at zero."""
+        sq = jnp.sum(x**2, axis=-1)
+        nonzero = sq > 0
+        return jnp.where(nonzero, jnp.sqrt(jnp.where(nonzero, sq, 1.0)), 0.0)
+
+    @staticmethod
+    def _rescale(
+        x: Float[Array, "... 3"], norm: Float[Array, ""]
+    ) -> Float[Array, "... 3"]:
+        """Scale `x` to the norm `norm` over its last axis; a zero `x` stays zero."""
+        n = NRSur7dq4Model._norm(x)
+        return x * norm / jnp.where(n > 0, n, 1.0)[..., None]
 
     def construct_hlm_from_bases(
         self,
@@ -1043,8 +1056,8 @@ class NRSur7dq4Model(WaveformModel[NRSur7dq4DataLoader]):
         q = params[0]
         Omega_0 = jnp.concatenate([init_quat, jnp.array([init_orb_phase]), params[1:]])
 
-        normA = jnp.linalg.norm(params[1:4])
-        normB = jnp.linalg.norm(params[4:7])
+        normA = self._norm(params[1:4])
+        normB = self._norm(params[4:7])
 
         # Start the timestepping process
         init_state = (Omega_0, q, normA, normB)
@@ -1134,18 +1147,10 @@ class NRSur7dq4Model(WaveformModel[NRSur7dq4DataLoader]):
         # Normalize spins to their initial magnitudes (matching gwsurrogate's normalize_spin).
         # The spline preserves the spin direction but not the magnitude exactly between knots.
         Omega_interp = Omega_interp.at[:, 5:8].set(
-            (
-                Omega_interp[:, 5:8].T
-                / jnp.sqrt(jnp.sum(Omega_interp[:, 5:8] ** 2, axis=1))
-                * normA
-            ).T
+            self._rescale(Omega_interp[:, 5:8], normA)
         )
         Omega_interp = Omega_interp.at[:, 8:11].set(
-            (
-                Omega_interp[:, 8:11].T
-                / jnp.sqrt(jnp.sum(Omega_interp[:, 8:11] ** 2, axis=1))
-                * normB
-            ).T
+            self._rescale(Omega_interp[:, 8:11], normB)
         )
 
         # Get the lambda parameters to go into the waveform calculation

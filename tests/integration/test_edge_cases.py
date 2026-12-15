@@ -12,29 +12,21 @@ from tests.helpers.params import MODELS, PHI, Q_MAX, THETA, TIME, aligned
 # Beyond the training range; both surrogates extrapolate without a warning.
 Q_EXTRAPOLATED = {"NRHybSur3dq8": 10.0, "NRSur7dq4": 6.0}
 
-ZERO_SPIN_BUG = pytest.mark.xfail(
-    strict=True,
-    reason="NRSur7dq4 divides by the spin norm, so an exactly zero spin gives NaN",
-)
-
 
 def _cases():
     cases = []
     for name in MODELS:
         q_max = Q_MAX[name]
-        bug = ZERO_SPIN_BUG if name == "NRSur7dq4" else ()
         cases += [
             pytest.param(
                 name,
                 aligned(name, 1.0, 0.0, 0.0),
                 id=f"{name}-q1-nonspinning",
-                marks=bug,
             ),
             pytest.param(
                 name,
                 aligned(name, 2.0, 0.5, 0.0),
                 id=f"{name}-one-zero-spin",
-                marks=bug,
             ),
             pytest.param(
                 name, aligned(name, 1.0, 0.5, 0.5), id=f"{name}-q1-equal-spins"
