@@ -80,5 +80,5 @@ Apply the rules to the code you write or change; leave other code alone unless a
 
 ## JAXNRSur
 
-- Run `tests/integration/` only when your change affects the surrogates: it needs their data, which is downloaded from Zenodo on first use.
+- Tests that load a surrogate need its data, which is downloaded from Zenodo on first use: run them only when your change affects the surrogates.
 - Surrogate waveforms match gwsurrogate; check with `uv run --group test --group cross-validation pytest tests/cross_validation`.
