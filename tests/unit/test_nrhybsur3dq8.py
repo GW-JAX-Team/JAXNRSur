@@ -88,11 +88,6 @@ def test_modelist_with_only_22():
     assert jnp.allclose(hp_22, hp, rtol=0.0, atol=1e-12)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="the phase is referenced at time[-1]; gwsurrogate references it at the "
-    "peak when the grid extends past it, so the waveform depends on the last sample",
-)
 def test_grid_past_peak_does_not_change_the_waveform(compiled_model):
     waveform, _ = compiled_model(NAME)
     params = aligned(NAME, 1.5, 0.3, -0.2)

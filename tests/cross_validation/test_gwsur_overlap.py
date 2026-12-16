@@ -185,7 +185,8 @@ def _gwsur_waveform(sur, p: dict, cfg: dict) -> tuple[np.ndarray, np.ndarray]:
         # gwsurrogate does NOT generate the large PN dt grid (warning only
         # applies to dt-based calls).
         N = int(cfg["segment_length"] / _DT)
-        t_si = np.arange(N) * _DT - cfg["segment_length"]
+        # End exactly at the peak (t = 0), where both codes then reference the phase.
+        t_si = np.arange(1, N + 1) * _DT - cfg["segment_length"]
         t, h, _ = sur(
             p["q"],
             p["chiA"],

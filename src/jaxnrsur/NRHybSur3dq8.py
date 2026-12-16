@@ -274,7 +274,8 @@ class NRHybSur3dq8Model(WaveformModel[NRHybSur3dq8DataLoader]):
             time (Float[Array, " n_sample"]): Time grid.
             params (Float[Array, " n_dim"]): Source parameters.
             theta (float, optional): Polar angle. Defaults to 0.0.
-            phi (float, optional): Azimuthal angle. Defaults to 0.0.
+            phi (float, optional): Azimuthal angle; the orbital phase is zero at the
+                peak (t = 0). Defaults to 0.0.
 
         Returns:
             tuple: Plus and cross polarizations of the waveform.
@@ -413,7 +414,8 @@ class NRHybSur3dq8Model(WaveformModel[NRHybSur3dq8DataLoader]):
             time (Float[Array, " n_sample"]): Time grid.
             params (Float[Array, " n_dim"]): Source parameters.
             theta (Float, optional): Polar angle. Defaults to 0.0.
-            phi (Float, optional): Azimuthal angle. Defaults to 0.0.
+            phi (Float, optional): Azimuthal angle; the orbital phase is zero at the
+                peak (t = 0). Defaults to 0.0.
 
         Returns:
             tuple: Plus and cross polarizations of the waveform.
@@ -430,12 +432,14 @@ class NRHybSur3dq8Model(WaveformModel[NRHybSur3dq8DataLoader]):
         # JAXNRSur convention: h22 = A·exp(+i·phase_22), gwsurrogate: A·exp(-i·φ_22),
         # so phase_22 = -φ_22_raw and φ_orb = -phase_22/2, giving
         #   h_lm_inertial = h_coorb_lm * exp(+i·m·phase_22/2).
-        # gwsurrogate aligns φ_22 at the LAST time point (φ_22 -= φ_22[refIdx]).
-        # refIdx is found by _search_omega(omega22, 0) which returns the last
-        # element because omega22[-1]=0 is appended and is the closest to 0.
-        # To match, subtract phase_22[-1] from the continuous phase before use.
+        # Reference the phase at the peak node (t = 0), so it does not depend on the time grid.
+        phase_sur = -self.get_eim(
+            self.data.modes[self.mode_22_index]["phase"], mapped_params[None]
+        )
+        phase_sur = phase_sur + get_T3_phase(params[0], self.data.sur_time)
+        peak_idx = jnp.argmin(jnp.abs(self.data.sur_time))
         h22, phase_22 = self.get_22_mode(time, params)
-        phase_22_ref = phase_22[-1]
+        phase_22_ref = phase_sur[peak_idx]
         phase_22 = phase_22 - phase_22_ref
         h22 = h22 * jnp.exp(-1j * phase_22_ref)
         waveform += h22 * SpinWeightedSphericalHarmonics(-2, 2, 2)(theta, -phi)
@@ -463,15 +467,9 @@ class NRHybSur3dq8Model(WaveformModel[NRHybSur3dq8DataLoader]):
                 )
 
         # Find t_lower from the 22-mode continuous GW phase (-d(phase)/dt / 2 = orb freq, as phase = -φ_22)
-        # Re-compute phase on the full sur_time grid (needed for frequency mask).
-        mapped_p = _map_params(params)[None]
-        phase_sur = -self.get_eim(
-            self.data.modes[self.mode_22_index]["phase"], mapped_p
-        )
-        phase_sur = phase_sur + get_T3_phase(params[0], self.data.sur_time)
         orb_freq_grid = -jnp.asarray(jnp.gradient(phase_sur, self.data.sur_time)) / 2.0
         # As gwsurrogate: search up to the peak only; a cutoff not reached by then zeroes everything.
-        peak = self.data.sur_time[jnp.argmin(jnp.abs(self.data.sur_time))]
+        peak = self.data.sur_time[peak_idx]
         in_band = (orb_freq_grid >= omega_lower) & (self.data.sur_time <= peak)
         t_lower_m = jnp.where(
             jnp.any(in_band), self.data.sur_time[jnp.argmax(in_band)], jnp.inf
