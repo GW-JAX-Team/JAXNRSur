@@ -1,4 +1,5 @@
 import os
+import time
 
 import equinox as eqx
 import h5py
@@ -36,25 +37,43 @@ def download_from_zenodo(url: str, local_filename: str) -> bool:
 
     Returns:
         bool: True if the download was successful, False otherwise.
-    """
-    # Send the HTTP request to the URL
-    response = requests.get(url, stream=True, timeout=60)
 
-    # Check if the request was successful
-    if response.status_code == 200:
-        # Write to a temporary file and rename it when complete
-        part_filename = local_filename + ".part"
-        with open(part_filename, "wb") as f:
-            # Write the content in chunks to avoid memory overload
-            for chunk in response.iter_content(chunk_size=8192):
-                if chunk:  # Filter out keep-alive chunks
-                    f.write(chunk)
-        os.replace(part_filename, local_filename)
-        print(f"File downloaded successfully and saved as {local_filename}")
-        return True
-    else:
+    Raises:
+        requests.exceptions.RequestException: If the download fails with a
+            network error.
+    """
+    part_filename = local_filename + ".part"
+    n_attempts = 3
+    for attempt in range(n_attempts):
+        if attempt > 0:
+            time.sleep(10 * 2 ** (attempt - 1))
+        try:
+            response = requests.get(url, stream=True, timeout=60)
+            if response.status_code == 200:
+                # Write to a temporary file and rename it when complete
+                with open(part_filename, "wb") as f:
+                    for chunk in response.iter_content(chunk_size=8192):
+                        if chunk:  # Filter out keep-alive chunks
+                            f.write(chunk)
+                os.replace(part_filename, local_filename)
+                print(f"File downloaded successfully and saved as {local_filename}")
+                return True
+        except BaseException as error:
+            if os.path.exists(part_filename):
+                os.remove(part_filename)
+            transient = (
+                requests.exceptions.ConnectionError,
+                requests.exceptions.Timeout,
+                requests.exceptions.ChunkedEncodingError,
+            )
+            if not isinstance(error, transient) or attempt == n_attempts - 1:
+                raise
+            print(f"Download attempt {attempt + 1} failed, retrying")
+            continue
         print(f"Failed to download the file. Status code: {response.status_code}")
-        return False
+        if response.status_code != 429 and response.status_code < 500:
+            return False
+    return False
 
 
 def _cache_dir() -> str:

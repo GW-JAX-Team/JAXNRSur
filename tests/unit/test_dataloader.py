@@ -1,5 +1,7 @@
 """Unit tests for loading surrogate data without network access."""
 
+import time
+
 import h5py
 import numpy as np
 import pytest
@@ -42,6 +44,59 @@ def test_broken_download_is_retried_on_next_load(tmp_path, monkeypatch):
         assert f["x"][:].tolist() == [1, 2, 3]
 
 
+@pytest.fixture(autouse=True)
+def sleeps(monkeypatch):
+    """Record the waits between download attempts instead of sleeping."""
+    waits = []
+    monkeypatch.setattr(time, "sleep", waits.append)
+    return waits
+
+
+def test_transient_download_errors_are_retried(tmp_path, monkeypatch):
+    good = tmp_path / "good.h5"
+    with h5py.File(good, "w") as f:
+        f["x"] = [1, 2, 3]
+    content = good.read_bytes()
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
+
+    unavailable = requests.Response()
+    unavailable.status_code = 503
+    responses = iter(
+        [
+            requests.exceptions.ConnectionError(),
+            unavailable,
+            _FakeResponse([content]),
+        ]
+    )
+
+    def get(*args, **kwargs):
+        response = next(responses)
+        if isinstance(response, Exception):
+            raise response
+        return response
+
+    monkeypatch.setattr(requests, "get", get)
+    with load_data("https://example.org/model.h5", "model.h5") as f:
+        assert f["x"][:].tolist() == [1, 2, 3]
+
+
+def test_persistent_download_error_leaves_no_files(tmp_path, monkeypatch, sleeps):
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
+    calls = []
+
+    def get(*args, **kwargs):
+        calls.append(1)
+        return _FakeResponse([b"partial"], requests.exceptions.ChunkedEncodingError())
+
+    monkeypatch.setattr(requests, "get", get)
+    with pytest.raises(requests.exceptions.ChunkedEncodingError):
+        load_data("https://example.org/model.h5", "model.h5")
+
+    assert len(calls) == 3
+    assert sleeps == [10, 20]
+    assert list((tmp_path / ".JAXNRSur").iterdir()) == []
+
+
 def test_load_data_uses_cached_file(tmp_path, monkeypatch):
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
     cache = tmp_path / ".JAXNRSur"
@@ -61,11 +116,18 @@ def test_load_data_leaves_no_files_on_http_error(tmp_path, monkeypatch):
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
     response = requests.Response()
     response.status_code = 404
-    monkeypatch.setattr(requests, "get", lambda *args, **kwargs: response)
+    calls = []
+
+    def get(*args, **kwargs):
+        calls.append(1)
+        return response
+
+    monkeypatch.setattr(requests, "get", get)
 
     with pytest.raises(KeyError, match="Cannot download data"):
         load_data("https://example.org/model.h5", "model.h5")
 
+    assert len(calls) == 1
     cache = tmp_path / ".JAXNRSur"
     assert not (cache / "model.h5").exists()
     assert not (cache / "model.h5.part").exists()
