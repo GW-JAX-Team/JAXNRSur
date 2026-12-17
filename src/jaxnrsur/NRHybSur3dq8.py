@@ -213,6 +213,7 @@ class NRHybSur3dq8Model(WaveformModel[NRHybSur3dq8DataLoader]):
     harmonics: list[SpinWeightedSphericalHarmonics]
     negative_harmonics: list[SpinWeightedSphericalHarmonics]
     mode_22_index: int
+    include_22: bool = eqx.field(static=True)
     m_mode: Int[Array, " n_modes-1"]
     negative_mode_prefactor: Int[Array, " n_modes-1"]
 
@@ -229,6 +230,10 @@ class NRHybSur3dq8Model(WaveformModel[NRHybSur3dq8DataLoader]):
         Args:
             modelist (Sequence[tuple[int, int]]): Modes to be used.
         """
+        # The (2,2) phase is the orbital phase, so (2,2) is always loaded.
+        self.include_22 = (2, 2) in modelist
+        if not self.include_22:
+            modelist = [(2, 2), *modelist]
         self.data = NRHybSur3dq8DataLoader(modelist=modelist)
         self.harmonics = []
         self.negative_harmonics = []
@@ -290,7 +295,7 @@ class NRHybSur3dq8Model(WaveformModel[NRHybSur3dq8DataLoader]):
         Returns:
             int: Number of modes.
         """
-        return len(self.data.modes)
+        return len(self.mode_no22) + self.include_22
 
     @staticmethod
     def get_eim(
@@ -442,10 +447,11 @@ class NRHybSur3dq8Model(WaveformModel[NRHybSur3dq8DataLoader]):
         phase_22_ref = phase_sur[peak_idx]
         phase_22 = phase_22 - phase_22_ref
         h22 = h22 * jnp.exp(-1j * phase_22_ref)
-        waveform += h22 * SpinWeightedSphericalHarmonics(-2, 2, 2)(theta, -phi)
-        waveform += jnp.conj(h22) * SpinWeightedSphericalHarmonics(-2, 2, -2)(
-            theta, -phi
-        )
+        if self.include_22:
+            waveform += h22 * SpinWeightedSphericalHarmonics(-2, 2, 2)(theta, -phi)
+            waveform += jnp.conj(h22) * SpinWeightedSphericalHarmonics(-2, 2, -2)(
+                theta, -phi
+            )
 
         if self.mode_no22:
             coeff = jnp.stack(

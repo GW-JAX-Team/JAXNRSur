@@ -88,6 +88,22 @@ def test_modelist_with_only_22():
     assert jnp.allclose(hp_22, hp, rtol=0.0, atol=1e-12)
 
 
+def test_modelist_without_22():
+    """Leaving out (2,2) removes only its own term from the waveform."""
+    params = aligned(NAME, 3.0, 0.5, -0.4)
+    model = NRHybSur3dq8Model(modelist=[(2, 1), (3, 3)])
+    assert model.n_modes == 2
+    hp, hc = _jit(model)(TIME, params, 1.0)
+    hp_all, hc_all = _jit(NRHybSur3dq8Model(modelist=[(2, 2), (2, 1), (3, 3)]))(
+        TIME, params, 1.0
+    )
+    hp_22, hc_22 = _jit(NRHybSur3dq8Model(modelist=[(2, 2)]))(TIME, params, 1.0)
+    scale = jnp.max(jnp.abs(hp_all))
+    assert jnp.max(jnp.abs(hp - (hp_all - hp_22))) < 1e-12 * scale
+    assert jnp.max(jnp.abs(hc - (hc_all - hc_22))) < 1e-12 * scale
+    assert jnp.max(jnp.abs(hp)) > 1e-3 * scale
+
+
 def test_grid_past_peak_does_not_change_the_waveform(compiled_model):
     waveform, _ = compiled_model(NAME)
     params = aligned(NAME, 1.5, 0.3, -0.2)
