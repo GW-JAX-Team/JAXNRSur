@@ -31,6 +31,8 @@ If you have an NVIDIA GPU, install the CUDA-enabled version:
 pip install JAXNRSur[cuda]
 ```
 
+For AMD GPUs, see the [installation guide](https://gw-jax-team.github.io/JAXNRSur/stable/installation/).
+
 If you want to install the latest version of JAXNRSur, you can clone this repo and install it locally:
 
 ```bash
